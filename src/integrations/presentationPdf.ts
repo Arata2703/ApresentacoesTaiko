@@ -18,6 +18,7 @@ import {
   type StagePdfCatalog,
 } from './pdfStage'
 import { drawPdfOrder } from './pdfOrder'
+import { drawPdfIssues } from './pdfIssues'
 
 const width = 841.89
 const height = 595.28
@@ -265,6 +266,7 @@ export async function createPresentationPdf(
     'Nenhum material cadastrado.',
   )
 
+  drawPdfIssues(presentation, fonts, addPage)
   const pages = pdf.getPages()
   pages.forEach((page, index) => {
     page.drawLine({

@@ -9,6 +9,26 @@ import { iconPng } from '../test/iconPng'
 import { createPresentationPdf } from './presentationPdf'
 import { importPresentation, serializePresentation } from './presentationFile'
 import { instructionBlocks, paginateInstructions } from './pdfInstructions'
+import { createIssue } from '../domain/presentation/issues'
+
+it('inclui a seção de pendências no PDF somente quando a opção está marcada', async () => {
+  const p = createIssue(
+    presentationFixture(),
+    'issue',
+    {
+      title: 'Confirmar montagem',
+      details: 'Garantir passagem livre.',
+      mapId: 'a',
+      personId: 'ana',
+    },
+    '2026-11-27T12:00:00.000Z',
+  )
+  const omitted = await PDFDocument.load(await createPresentationPdf(p, fonts))
+  const included = await PDFDocument.load(
+    await createPresentationPdf({ ...p, includeIssuesInPdf: true }, fonts),
+  )
+  expect(included.getPageCount()).toBe(omitted.getPageCount() + 1)
+})
 
 const fonts = (await Promise.all(
   (['400-normal', '700-normal', '400-italic', '700-italic'] as const).map(

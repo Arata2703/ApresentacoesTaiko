@@ -13,6 +13,7 @@ export function validateReferences(p: Presentation) {
     ...p.transitions.map((item) => item.id),
     ...p.materials.map((item) => item.id),
     ...(p.customInstruments ?? []).map((item) => item.id),
+    ...(p.issues ?? []).map((item) => item.id),
   ]
   if (new Set(ids).size !== ids.length)
     throw new Error('Há IDs repetidos entre entidades da apresentação.')

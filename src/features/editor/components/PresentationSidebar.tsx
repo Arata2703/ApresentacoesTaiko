@@ -5,7 +5,8 @@ import { PresentationSlides } from './PresentationSlides'
 import type { DropSide } from '../slideDropTarget'
 
 interface Props {
-  view: 'slides' | 'people' | 'materials' | 'order'
+  view: 'slides' | 'people' | 'materials' | 'order' | 'issues'
+  onIssues: () => void
   onOrder: () => void
   onMaterials: () => void
   onPeople: () => void
@@ -28,6 +29,7 @@ export function PresentationSidebar({
   onOrder,
   onMaterials,
   onPeople,
+  onIssues,
   onAdd,
   onAddTransition,
   onMove,
@@ -87,6 +89,19 @@ export function PresentationSidebar({
         onClick={onOrder}
       >
         Ordem da apresentação
+      </button>
+      <button
+        className={`${styles.pageItem} ${styles.issueNavigation}`}
+        aria-pressed={view === 'issues'}
+        onClick={onIssues}
+      >
+        Pendências{' '}
+        <span aria-label="abertas">
+          {
+            (presentation.issues ?? []).filter((issue) => !issue.resolved)
+              .length
+          }
+        </span>
       </button>
       <div className={styles.sidebarHeading}>
         <span className={styles.eyebrow}>SLIDES</span>

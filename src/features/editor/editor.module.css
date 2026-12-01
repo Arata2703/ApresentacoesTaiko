@@ -105,6 +105,11 @@
   letter-spacing: 1px;
   margin-bottom: 6px;
 }
+.issueNavigation {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
 .pageItem strong {
   display: block;
   font-weight: 550;
@@ -634,7 +639,18 @@
     display: block;
   }
   .sidebar {
-    display: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 16px 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .sidebar > :not(button) {
+    grid-column: 1 / -1;
+  }
+  .sidebarHeading {
+    margin: 8px 0;
   }
   .workspace {
     padding: 24px 12px;

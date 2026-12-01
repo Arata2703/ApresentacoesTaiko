@@ -14,7 +14,13 @@ import type {
   Presentation,
   SequenceItem,
   TextTransition,
+  PresentationIssue,
+  IssueAction,
 } from '../../domain/presentation/model'
+import {
+  issueText,
+  validateIssueHistory,
+} from '../../domain/presentation/issues'
 
 export function record(value: unknown): Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value))
@@ -181,12 +187,54 @@ function sequenceItem(value: unknown): SequenceItem {
   return { kind: data.kind, id: id(data.id) }
 }
 
+function issue(value: unknown): PresentationIssue {
+  const data = record(value)
+  const text = issueText(string(data.title), string(data.details))
+  if (text.title !== data.title || typeof data.resolved !== 'boolean')
+    throw new Error('Pendência inválida.')
+  function link(value: unknown) {
+    if (value === null) return null
+    const item = record(value)
+    return { id: id(item.id), label: name(item.label) }
+  }
+  const result: PresentationIssue = {
+    id: id(data.id),
+    ...text,
+    resolved: data.resolved,
+    map: link(data.map),
+    person: link(data.person),
+    history: array(data.history).map((value) => {
+      const entry = record(value)
+      if (
+        !['created', 'edited', 'resolved', 'reopened'].includes(
+          string(entry.action),
+        )
+      )
+        throw new Error('Ação desconhecida no histórico.')
+      return { action: entry.action as IssueAction, at: string(entry.at) }
+    }),
+  }
+  validateIssueHistory(result)
+  return result
+}
+
 /** Construct fresh, whitelisted data; never return objects supplied by the caller. */
 export function validateStructure(value: unknown): Presentation {
   const data = record(value)
+  if (
+    data.includeIssuesInPdf !== undefined &&
+    typeof data.includeIssuesInPdf !== 'boolean'
+  )
+    throw new Error('Opção de pendências no PDF inválida.')
   return {
     id: id(data.id),
     title: name(data.title),
+    ...(data.issues === undefined
+      ? {}
+      : { issues: array(data.issues).map(issue) }),
+    ...(data.includeIssuesInPdf === undefined
+      ? {}
+      : { includeIssuesInPdf: data.includeIssuesInPdf }),
     people: array(data.people).map((value) => {
       const person = record(value)
       return { id: id(person.id), name: name(person.name) }

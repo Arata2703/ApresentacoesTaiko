@@ -17,13 +17,14 @@ import { useTransitions } from '../transitions/useTransitions'
 import { TransitionEditor } from '../transitions/TransitionEditor'
 import { PlayerRegistrationDialog } from '../people/PlayerRegistrationDialog'
 import type { PlayerReference } from '../people/playerDraft'
+import { IssuesPage } from '../issues/IssuesPage'
 
 export function EditorPage() {
   const editor = useStageEditor()
   const [showNames, setShowNames] = useState(true)
-  const [view, setView] = useState<'slides' | 'people' | 'materials' | 'order'>(
-    'slides',
-  )
+  const [view, setView] = useState<
+    'slides' | 'people' | 'materials' | 'order' | 'issues'
+  >('slides')
   const [pendingPlayers, setPendingPlayers] = useState<{
     instrumentId: string
     players: readonly PlayerReference[]
@@ -76,6 +77,7 @@ export function EditorPage() {
           onMaterials={() => setView('materials')}
           onOrder={() => setView('order')}
           onPeople={() => setView('people')}
+          onIssues={() => setView('issues')}
           presentation={editor.presentation}
           activeMapId={editor.activeMapId}
           onSelect={(id) => {
@@ -115,7 +117,13 @@ export function EditorPage() {
               )}
             </div>
           )}
-          {view === 'people' ? (
+          {view === 'issues' ? (
+            <IssuesPage
+              key={editor.presentation.id}
+              presentation={editor.presentation}
+              onUpdate={editor.updatePresentation}
+            />
+          ) : view === 'people' ? (
             <PeoplePage
               presentation={editor.presentation}
               actions={people}
