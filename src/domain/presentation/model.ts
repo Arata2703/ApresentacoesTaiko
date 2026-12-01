@@ -67,6 +67,24 @@ export interface ManualMaterial {
 export type SequenceItem =
   | { readonly kind: 'map'; readonly id: string }
   | { readonly kind: 'transition'; readonly id: string }
+export interface IssueLink {
+  readonly id: string
+  /** Keeps the context readable if the linked entity is removed. */
+  readonly label: string
+}
+export type IssueAction = 'created' | 'edited' | 'resolved' | 'reopened'
+export interface PresentationIssue {
+  readonly id: string
+  readonly title: string
+  readonly details: string
+  readonly map: IssueLink | null
+  readonly person: IssueLink | null
+  readonly resolved: boolean
+  readonly history: readonly {
+    readonly action: IssueAction
+    readonly at: string
+  }[]
+}
 export interface Presentation {
   readonly id: string
   readonly title: string
@@ -78,4 +96,6 @@ export interface Presentation {
   readonly sequence: readonly SequenceItem[]
   readonly materials: readonly ManualMaterial[]
   readonly customInstruments?: readonly CustomInstrument[]
+  readonly issues?: readonly PresentationIssue[]
+  readonly includeIssuesInPdf?: boolean
 }
