@@ -12,10 +12,13 @@ import { presentationFixture } from '../../test/presentationFixture'
 import {
   presentationCacheKey,
   readPresentationCache,
-  savePresentationCache,
 } from '../../integrations/presentationCache'
 import { createPresentation } from '../../domain/presentation/presentation'
 import App from '../../App'
+import {
+  readLibrary,
+  writeLibrary,
+} from '../../integrations/presentationLibrary'
 
 describe('salvamento automático', () => {
   it('restaura integrantes, músicas, instrumentos, sequência e mapa aberto ao remontar', async () => {
@@ -29,11 +32,18 @@ describe('salvamento automático', () => {
     expect(restored.result.current.presentation).toEqual(saved)
     expect(restored.result.current.page?.song).toBe('Ibuki')
     restored.unmount()
-    savePresentationCache(saved, 'missing')
+    writeLibrary(readLibrary(), {
+      entries: [{ presentation: saved, mapId: 'missing' }],
+      activeId: saved.id,
+    })
     const fallback = renderHook(useStageEditor)
     expect(fallback.result.current.activeMapId).toBe('b')
     fallback.unmount()
-    savePresentationCache(createPresentation('empty', 'Vazia'), null)
+    const emptyPresentation = createPresentation('empty', 'Vazia')
+    writeLibrary(readLibrary(), {
+      entries: [{ presentation: emptyPresentation, mapId: null }],
+      activeId: emptyPresentation.id,
+    })
     const empty = renderHook(useStageEditor)
     expect(empty.result.current.page).toBeNull()
   })

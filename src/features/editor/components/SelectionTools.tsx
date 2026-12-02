@@ -44,7 +44,9 @@ export function SelectionTools({
         </button>
       )}
       {selection.editing && (
-        <button onClick={() => selection.edit(null)}>Concluir edição</button>
+        <button onClick={() => selection.edit(null)}>
+          Concluir edição do Kumi
+        </button>
       )}
       <fieldset>
         <legend>Alinhar</legend>

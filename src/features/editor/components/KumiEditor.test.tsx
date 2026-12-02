@@ -177,7 +177,7 @@ describe('seleção e Kumi no editor', () => {
     )
     if (mode === 'componente')
       expect(
-        screen.getByRole('button', { name: 'Concluir edição' }),
+        screen.getByRole('button', { name: 'Concluir edição do Kumi' }),
       ).toBeVisible()
   })
   it('apaga seleção por retângulo mesmo quando o foco está no palco vazio', async () => {
@@ -335,7 +335,9 @@ describe('seleção e Kumi no editor', () => {
       ctrlKey: true,
     })
     expect(screen.getByLabelText('Horizontal · m')).toBeVisible()
-    await user.click(screen.getByRole('button', { name: 'Concluir edição' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Concluir edição do Kumi' }),
+    )
     const target = screen.getByRole('button', { name: 'Selecionar Kumi' })
     target.focus()
     await user.keyboard('{ArrowRight}{ArrowLeft}')
@@ -363,9 +365,11 @@ describe('seleção e Kumi no editor', () => {
     fireEvent.contextMenu(stage())
     await user.click(screen.getByRole('menuitem', { name: 'Apagar' }))
     expect(
-      screen.getByRole('button', { name: 'Concluir edição' }),
+      screen.getByRole('button', { name: 'Concluir edição do Kumi' }),
     ).toBeVisible()
-    await user.click(screen.getByRole('button', { name: 'Concluir edição' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Concluir edição do Kumi' }),
+    )
   })
   it('seleciona vários sem arrastar com modificadores e agrupa com tocadores apenas no conjunto', async () => {
     fixture()
@@ -391,7 +395,9 @@ describe('seleção e Kumi no editor', () => {
     ).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'À base' })).toBeEnabled()
     await user.click(screen.getByRole('button', { name: 'À base' }))
-    await user.click(screen.getByRole('button', { name: 'Concluir edição' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Concluir edição do Kumi' }),
+    )
     fireEvent.contextMenu(stage(), { clientX: 50, clientY: 50 })
     await user.click(screen.getByRole('menuitem', { name: 'Desagrupar' }))
     expect(

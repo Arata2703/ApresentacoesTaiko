@@ -38,11 +38,10 @@ import {
   type InstrumentTransform,
 } from './editorProjection'
 import { mapActions, type EditorState } from './mapActions'
-import {
-  readPresentationCache,
-  type CachedPresentation,
-} from '../../integrations/presentationCache'
+import type { CachedPresentation } from '../../integrations/presentationCache'
 import { usePresentationCache } from './usePresentationCache'
+import { usePresentationLibrary } from '../library/usePresentationLibrary'
+import type { LibraryEntry } from '../../integrations/presentationLibrary'
 
 function includeAllPeople(p: Presentation): Presentation {
   return p.rosterIds.length === p.people.length &&
@@ -81,19 +80,27 @@ function initialState(cached: CachedPresentation) {
 }
 
 export function useStageEditor() {
-  const [cached] = useState(readPresentationCache)
+  const library = usePresentationLibrary()
   const [state, setState] = useState<EditorState>(() =>
-    initialState(cached.data),
+    initialState(library.initialEntry),
   )
   const cache = usePresentationCache(
     state.presentation,
     state.mapId,
-    cached.error,
+    library.initialError,
+    library.save,
   )
   const [message, setMessage] = useState('')
   const page = projectMap(state.presentation, state.mapId)
   const instruments = page?.instruments ?? []
   const selected = instruments.find((entry) => entry.id === state.selectedId)
+  const current = {
+    presentation: includeAllPeople(state.presentation),
+    mapId: state.mapId,
+  }
+  function activate(entry: LibraryEntry) {
+    setState(initialState(entry))
+  }
 
   function selectInstrument(id: string | null) {
     setState((s) => ({ ...s, selectedId: id }))
@@ -209,7 +216,36 @@ export function useStageEditor() {
         presentation: resizeStage(state.presentation, stage, allowReposition),
       }),
     ...mapActions(state, setState),
-    cache,
+    cache: {
+      ...cache,
+      canReplace: library.canReplace,
+      enable: () => {
+        library.recover()
+        cache.enable()
+      },
+    },
+    library: {
+      state: library.state,
+      initiallyEmpty: library.initiallyEmpty,
+      flush: () => library.flush(current),
+      create: (name: string) => activate(library.create(name, current)),
+      open: (id: string) => activate(library.open(id, current)),
+      rename: (id: string, name: string) => {
+        library.rename(id, name, current)
+        if (state.presentation.id === id)
+          setState({
+            ...state,
+            presentation: renamePresentation(state.presentation, name),
+            titleDraft: name.trim(),
+          })
+      },
+      duplicate: (id: string) => library.duplicate(id, current),
+      remove: (id: string) => library.remove(id, current),
+      import: (p: Presentation) => {
+        const entry = library.import(p, current)
+        if (library.state.activeId === null) activate(entry)
+      },
+    },
     commitPlayers: (
       instrumentId: string,
       players: readonly PlayerReference[],
@@ -322,16 +358,10 @@ export function useStageEditor() {
           : s
       }),
     openPresentation: (presentation: Presentation) => {
+      library.recover()
+      const entry = library.import(presentation, current, true)
       cache.enable()
-      presentation = includeAllPeople(presentation)
-      const mapId = firstMapId(presentation)
-      setState({
-        presentation,
-        mapId,
-        selectedId: null,
-        titleDraft: presentation.title,
-        songDraft: projectMap(presentation, mapId)?.song ?? '',
-      })
+      activate(entry)
       setMessage('Apresentação carregada do arquivo editável.')
     },
     createFirstMap: () => {

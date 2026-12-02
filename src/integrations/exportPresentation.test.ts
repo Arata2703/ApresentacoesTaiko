@@ -1,10 +1,13 @@
 import { readFile } from 'node:fs/promises'
 import { PDFDocument } from 'pdf-lib'
-import { strFromU8, unzipSync } from 'fflate'
 import { afterEach, expect, it, vi } from 'vitest'
 import { download } from './download'
-import { exportPresentation } from './exportPresentation'
+import {
+  exportPresentation,
+  exportEditablePresentation,
+} from './exportPresentation'
 import { importPresentation } from './presentationFile'
+import { createIssue } from '../domain/presentation/issues'
 import { presentationFixture } from '../test/presentationFixture'
 
 vi.mock('./download', () => ({ download: vi.fn() }))
@@ -23,7 +26,7 @@ function availableFonts() {
   )
 }
 
-it('baixa ZIP com PDF e projeto reabrível do mesmo estado, mesmo se os dados mudarem durante a geração', async () => {
+it('baixa PDF do estado capturado, mesmo se os dados mudarem durante a geração', async () => {
   const p = presentationFixture()
   const original = presentationFixture()
   let release!: () => void
@@ -43,18 +46,9 @@ it('baixa ZIP com PDF e projeto reabrível do mesmo estado, mesmo se os dados mu
   release()
   await exporting
   const [blob, filename] = vi.mocked(download).mock.calls[0]!
-  expect(filename).toBe('apresentacao-taiko.zip')
-  expect(blob.type).toBe('application/zip')
-  const files = unzipSync(new Uint8Array(await blob.arrayBuffer()))
-  expect(Object.keys(files).sort()).toEqual([
-    'apresentacao-taiko.json',
-    'apresentacao-taiko.pdf',
-  ])
-  const restored = importPresentation(
-    strFromU8(files['apresentacao-taiko.json']!),
-  )
-  expect(restored).toMatchObject({ status: 'valid', presentation: original })
-  const pdf = await PDFDocument.load(files['apresentacao-taiko.pdf']!)
+  expect(filename).toBe('apresentacao-taiko.pdf')
+  expect(blob.type).toBe('application/pdf')
+  const pdf = await PDFDocument.load(await blob.arrayBuffer())
   expect(pdf.getTitle()).toBe(original.title)
   expect(pdf.getPageCount()).toBe(8)
   expect(download).toHaveBeenCalledTimes(1)
@@ -71,7 +65,7 @@ it('não inicia download se não conseguir carregar a fonte', async () => {
   expect(download).not.toHaveBeenCalled()
 })
 
-it('recusa projeto inválido antes de buscar fontes ou gerar um pacote', async () => {
+it('recusa projeto inválido antes de buscar fontes ou abrir o destino ou gerar PDF', async () => {
   availableFonts()
   await expect(
     exportPresentation({ ...presentationFixture(), title: '' }),
@@ -80,7 +74,7 @@ it('recusa projeto inválido antes de buscar fontes ou gerar um pacote', async (
   expect(download).not.toHaveBeenCalled()
 })
 
-it('não baixa pacote incompleto se a geração do PDF falhar', async () => {
+it('não baixa arquivo incompleto se a geração do PDF falhar', async () => {
   availableFonts()
   await expect(
     exportPresentation({ ...presentationFixture(), title: '太鼓' }),
@@ -96,8 +90,47 @@ it('informa falha de download e permite repetir a exportação', async () => {
   await expect(exportPresentation(presentationFixture())).rejects.toThrow(
     'Download indisponível',
   )
-  await expect(
-    exportPresentation(presentationFixture()),
-  ).resolves.toBeUndefined()
+  await expect(exportPresentation(presentationFixture())).resolves.toBe(true)
   expect(download).toHaveBeenCalledTimes(2)
+})
+
+it('baixa JSON reabrível com todos os dados e recusa estado inválido antes do download', async () => {
+  const p = presentationFixture()
+  await expect(
+    exportEditablePresentation({ ...p, title: '' }),
+  ).rejects.toThrow()
+  expect(download).not.toHaveBeenCalled()
+  expect(await exportEditablePresentation(p)).toBe(true)
+  const [blob, name] = vi.mocked(download).mock.calls[0]!
+  expect(name).toBe('apresentacao-taiko.json')
+  expect(blob.type).toBe('application/json')
+  expect(importPresentation(await blob.text())).toMatchObject({
+    status: 'valid',
+    presentation: p,
+  })
+})
+
+it('insere pendências no PDF somente quando a opção está marcada', async () => {
+  availableFonts()
+  const p = createIssue(
+    presentationFixture(),
+    'issue',
+    {
+      title: 'Conferir instrumento',
+      details: 'Confirmar transporte',
+      mapId: null,
+      personId: null,
+    },
+    '2026-12-02T12:00:00.000Z',
+  )
+  await exportPresentation({ ...p, includeIssuesInPdf: false })
+  await exportPresentation({ ...p, includeIssuesInPdf: true })
+  const without = await PDFDocument.load(
+    await vi.mocked(download).mock.calls[0]![0].arrayBuffer(),
+  )
+  const withIssues = await PDFDocument.load(
+    await vi.mocked(download).mock.calls[1]![0].arrayBuffer(),
+  )
+  expect(withIssues.getPageCount()).toBe(without.getPageCount() + 1)
+  expect(p.includeIssuesInPdf).toBeUndefined()
 })

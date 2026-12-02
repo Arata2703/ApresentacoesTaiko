@@ -2,7 +2,6 @@ import { StageWorkspace } from './components/StageWorkspace'
 import { PresentationHeader } from './components/PresentationHeader'
 import { PresentationSidebar } from './components/PresentationSidebar'
 import { MapHeading } from './components/MapHeading'
-import { MapFiles } from './components/MapFiles'
 import { EditorFooter } from './components/EditorFooter'
 import { useStageEditor } from './useStageEditor'
 import styles from './editor.module.css'
@@ -18,13 +17,14 @@ import { TransitionEditor } from '../transitions/TransitionEditor'
 import { PlayerRegistrationDialog } from '../people/PlayerRegistrationDialog'
 import type { PlayerReference } from '../people/playerDraft'
 import { IssuesPage } from '../issues/IssuesPage'
+import { LibraryPage } from '../library/LibraryPage'
 
 export function EditorPage() {
   const editor = useStageEditor()
   const [showNames, setShowNames] = useState(true)
   const [view, setView] = useState<
-    'slides' | 'people' | 'materials' | 'order' | 'issues'
-  >('slides')
+    'slides' | 'people' | 'materials' | 'order' | 'issues' | 'library'
+  >(editor.library.initiallyEmpty ? 'library' : 'slides')
   const [pendingPlayers, setPendingPlayers] = useState<{
     instrumentId: string
     players: readonly PlayerReference[]
@@ -44,16 +44,59 @@ export function EditorPage() {
     editor.selectMap(id)
     setView('slides')
   }
+  function finishEditing() {
+    try {
+      editor.library.flush()
+      setView('library')
+    } catch (error) {
+      editor.announce((error as Error).message)
+    }
+  }
+  const header = (
+    <PresentationHeader
+      title={
+        editor.library.state.activeId === null && view === 'library'
+          ? 'Nenhuma apresentação aberta'
+          : editor.title
+      }
+      onTitleChange={editor.setTitle}
+      hasActive={editor.library.state.activeId !== null}
+      libraryOpen={view === 'library'}
+      onLibrary={() => {
+        if (view === 'library') setView('slides')
+        else finishEditing()
+      }}
+    />
+  )
+  if (view === 'library')
+    return (
+      <div className={styles.app}>
+        {header}
+        <main className={styles.workspace}>
+          <LibraryPage
+            library={editor.library}
+            storageMessage={editor.cache.message}
+            onOpened={() => {
+              transitions.close()
+              setPendingPlayers(null)
+              setView('slides')
+            }}
+            onReview={() => {
+              transitions.close()
+              setPendingPlayers(null)
+              setView('issues')
+            }}
+          />
+        </main>
+      </div>
+    )
 
   return (
     <div className={styles.app}>
       <a className={styles.skip} href="#workspace">
         Ir para o mapa de palco
       </a>
-      <PresentationHeader
-        title={editor.title}
-        onTitleChange={editor.setTitle}
-      />
+      {header}
       <div className={styles.layout}>
         <PresentationSidebar
           onAdd={() => {
@@ -85,15 +128,11 @@ export function EditorPage() {
           }}
         />
         <main className={styles.workspace} id="workspace">
-          <MapFiles
-            presentation={editor.presentation}
-            onOpen={(presentation) => {
-              setPendingPlayers(null)
-              editor.openPresentation(presentation)
-              transitions.close()
-              setView('slides')
-            }}
-          />
+          <div className={styles.finishEditing}>
+            <button type="button" onClick={finishEditing}>
+              Concluir edição
+            </button>
+          </div>
           {pendingPlayers && (
             <PlayerRegistrationDialog
               names={pendingPlayers.names}
@@ -110,7 +149,7 @@ export function EditorPage() {
           {editor.cache.message && (
             <div className={styles.fileActions} aria-live="polite">
               <p>{editor.cache.message}</p>
-              {editor.cache.blocked && (
+              {editor.cache.blocked && editor.cache.canReplace && (
                 <button onClick={editor.cache.enable}>
                   Substituir cópia local pelos dados atuais
                 </button>

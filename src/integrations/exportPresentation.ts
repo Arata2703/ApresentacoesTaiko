@@ -3,7 +3,7 @@ import bold from '@fontsource/noto-sans/files/noto-sans-latin-700-normal.woff?ur
 import italic from '@fontsource/noto-sans/files/noto-sans-latin-400-italic.woff?url'
 import boldItalic from '@fontsource/noto-sans/files/noto-sans-latin-700-italic.woff?url'
 import type { Presentation } from '../domain/presentation/model'
-import { download } from './download'
+import { saveFile } from './saveFile'
 import { serializePresentation } from './presentationFile'
 
 async function loadFont(url: string) {
@@ -17,29 +17,34 @@ async function loadFont(url: string) {
 
 export async function exportPresentation(presentation: Presentation) {
   const project = serializePresentation(presentation)
-  // Both outputs read the serialized snapshot captured before any asynchronous work.
+  // Capture the export before the picker or PDF generation can yield to edits.
   const snapshot = JSON.parse(project) as { presentation: Presentation }
-  const [{ createPresentationPdf }, { zipSync, strToU8 }, fonts] =
-    await Promise.all([
-      import('./presentationPdf'),
-      import('fflate'),
-      Promise.all([
-        loadFont(regular),
-        loadFont(bold),
-        loadFont(italic),
-        loadFont(boldItalic),
-      ]),
-    ])
-  const bytes = await createPresentationPdf(snapshot.presentation, fonts)
-  const archive = zipSync(
-    {
-      'apresentacao-taiko.pdf': bytes,
-      'apresentacao-taiko.json': strToU8(project),
+  return saveFile(
+    'apresentacao-taiko.pdf',
+    'application/pdf',
+    'pdf',
+    async () => {
+      const [{ createPresentationPdf }, fonts] = await Promise.all([
+        import('./presentationPdf'),
+        Promise.all([
+          loadFont(regular),
+          loadFont(bold),
+          loadFont(italic),
+          loadFont(boldItalic),
+        ]),
+      ])
+      const bytes = await createPresentationPdf(snapshot.presentation, fonts)
+      return new Blob([new Uint8Array(bytes)], { type: 'application/pdf' })
     },
-    { level: 0 },
   )
-  download(
-    new Blob([new Uint8Array(archive)], { type: 'application/zip' }),
-    'apresentacao-taiko.zip',
+}
+
+export async function exportEditablePresentation(presentation: Presentation) {
+  const source = serializePresentation(presentation)
+  return saveFile(
+    'apresentacao-taiko.json',
+    'application/json',
+    'json',
+    async () => new Blob([source], { type: 'application/json' }),
   )
 }
