@@ -210,8 +210,10 @@ export function EditorPage() {
                 onRemove={editor.removeMusic}
               />
               <StageSettings
-                key={`${editor.activeMapId}:${editor.page.stage.width}:${editor.page.stage.depth}`}
+                key={'settings:' + editor.presentation.id + editor.activeMapId}
                 stage={editor.page.stage}
+                view={editor.page.stageView}
+                onViewChange={editor.setStageView}
                 onApply={editor.resizeStage}
               />
               <StageWorkspace

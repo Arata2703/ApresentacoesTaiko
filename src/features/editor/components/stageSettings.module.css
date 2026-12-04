@@ -8,38 +8,87 @@
   width: fit-content;
   padding: 8px 0;
 }
-.settings form {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: end;
-  padding: 12px;
+.panel {
+  padding: 18px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 8px;
 }
-.settings label {
+.panel > p {
+  margin: 0 0 20px;
+}
+.groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.groups fieldset {
+  border: 0;
+  border-right: 1px solid var(--line);
+  padding: 0 16px 0 0;
+  margin: 0;
+  min-width: 0;
+}
+.groups fieldset:last-child {
+  border-right: 0;
+  padding-right: 0;
+}
+.groups legend {
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--ink);
+  padding: 0;
+}
+.fields {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: end;
+  margin: 14px 0;
+}
+.fields label {
   display: grid;
   gap: 6px;
+  min-width: 0;
 }
-.settings input {
-  width: 125px;
+.fields input {
+  width: 90px;
 }
-.settings input {
+.fields input,
+.fields select {
+  max-width: 100%;
+  min-width: 0;
   padding: 8px;
   border: 1px solid var(--line-strong);
   border-radius: 5px;
   color: var(--ink);
   background: var(--surface);
 }
-.settings form button {
-  padding: 8px;
-}
-.settings form p {
-  flex-basis: 100%;
+.groups p {
   margin: 0;
   line-height: 1.6;
 }
-.settings [role='alert'] {
+.panel [role='alert'] {
   color: #8b3927;
+  margin: 16px 0 0;
+}
+@media (max-width: 1100px) {
+  .groups {
+    grid-template-columns: 1fr;
+  }
+  .groups fieldset {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 0 0 18px;
+  }
+  .groups fieldset:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+}
+@media (pointer: coarse) {
+  .fields input,
+  .fields select {
+    font-size: 16px;
+  }
 }

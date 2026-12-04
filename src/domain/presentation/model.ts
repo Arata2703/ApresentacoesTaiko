@@ -18,6 +18,11 @@ export interface StageDimensions {
   readonly width: number
   readonly depth: number
 }
+export interface StageView {
+  readonly columns: number
+  readonly rows: number
+  readonly front: 'top' | 'bottom'
+}
 export interface Position {
   readonly x: number
   readonly y: number
@@ -86,6 +91,7 @@ export interface PresentationIssue {
   }[]
 }
 export interface Presentation {
+  readonly stageView?: StageView
   readonly id: string
   readonly title: string
   readonly people: readonly Person[]

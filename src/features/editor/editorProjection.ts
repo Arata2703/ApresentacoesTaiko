@@ -3,6 +3,7 @@ import { allBaseDefinitions } from '../../domain/presentation/catalog'
 import type { StageInstrument } from '../../domain/stage'
 import { getInstrumentType } from '../../domain/stage'
 import { customInstrumentFor } from '../../domain/presentation/customInstruments'
+import { defaultStageView } from '../../domain/presentation/stageView'
 export type InstrumentTransform = Partial<
   Pick<StageInstrument, 'x' | 'y' | 'rotation'>
 >
@@ -47,6 +48,7 @@ export function projectMap(presentation: Presentation, mapId: string | null) {
     title: presentation.title,
     song: map.title,
     stage: map.stage,
+    stageView: presentation.stageView ?? defaultStageView,
     instruments,
     kumis: map.kumis ?? [],
   }

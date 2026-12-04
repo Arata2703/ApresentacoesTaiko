@@ -4,7 +4,7 @@ import { afterEach, describe, it, expect, vi } from 'vitest'
 import { useStageGestures } from './useStageGestures'
 import type { StageSelection } from './useStageSelection'
 
-function harness(ids = ['a']) {
+function harness(ids = ['a'], front: 'top' | 'bottom' = 'top') {
   const surface = document.createElement('div')
   surface.innerHTML =
     '<div data-entity-id="a"><button>A</button></div><div data-entity-id="b"><button>B</button></div><input data-stage-label />'
@@ -28,6 +28,7 @@ function harness(ids = ['a']) {
       { current: surface },
       { width: 10, depth: 6 },
       selection as unknown as StageSelection,
+      front,
     ),
   )
   function event(
@@ -209,4 +210,17 @@ describe('gestos de seleção no palco', () => {
     act(() => h.result.current.doubleClick(20, 20))
     expect(h.result.current.menu).toBeNull()
   })
+})
+
+it('arrasta e seleciona por retângulo na vista invertida usando coordenadas físicas', () => {
+  const h = harness(['a'], 'bottom')
+  act(() => h.result.current.down(h.event('a', 100, 100)))
+  act(() => h.result.current.move(h.event('a', 160, 160)))
+  expect(h.selection.move.mock.calls[0]![0]).toEqual(['a'])
+  expect(h.selection.move.mock.calls[0]![1]).toBeCloseTo(-1)
+  expect(h.selection.move.mock.calls[0]![2]).toBeCloseTo(-1)
+  act(() => h.result.current.end(h.event('a')))
+  act(() => h.result.current.down(h.event(null, 0, 0)))
+  act(() => h.result.current.move(h.event(null, 600, 360)))
+  expect(h.selection.select).toHaveBeenLastCalledWith(['a', 'b', 'c'])
 })
