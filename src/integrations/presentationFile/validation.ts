@@ -227,6 +227,18 @@ export function validateStructure(value: unknown): Presentation {
   )
     throw new Error('Opção de pendências no PDF inválida.')
   return {
+    ...(data.stageView === undefined
+      ? {}
+      : {
+          stageView: (() => {
+            const view = record(data.stageView)
+            return validateStageView({
+              columns: number(view.columns),
+              rows: number(view.rows),
+              front: string(view.front) as StageView['front'],
+            })
+          })(),
+        }),
     id: id(data.id),
     title: name(data.title),
     ...(data.issues === undefined
@@ -275,3 +287,5 @@ export function validateStructure(value: unknown): Presentation {
     }),
   }
 }
+import { validateStageView } from '../../domain/presentation/stageView'
+import type { StageView } from '../../domain/presentation/model'

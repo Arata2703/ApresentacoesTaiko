@@ -8,6 +8,7 @@ import type { InstrumentKind } from '../../../domain/stage'
 import { InstrumentSymbol } from './InstrumentSymbol'
 import type {
   StageDimensions,
+  StageView,
   Person,
 } from '../../../domain/presentation/model'
 import type { EditorInstrument } from '../editorProjection'
@@ -20,8 +21,14 @@ import styles from '../editor.module.css'
 import playerStyles from '../../people/stagePlayerEditor.module.css'
 import { caretOffsetAtPoint } from '../../people/caretOffset'
 import { useSelectionKeyboard } from '../useSelectionKeyboard'
+import {
+  defaultStageView,
+  stagePoint,
+} from '../../../domain/presentation/stageView'
+import type { Bounds } from '../selectionGeometry'
 
 interface Props {
+  view?: StageView
   stage: StageDimensions
   instruments: EditorInstrument[]
   people: readonly Person[]
@@ -44,6 +51,7 @@ export function StageMap({
   onSelect,
   onAdd,
   stage,
+  view = defaultStageView,
   people,
   onCommitPlayers,
   selection,
@@ -56,7 +64,20 @@ export function StageMap({
   const [initialCaret, setInitialCaret] = useState<number | undefined>(
     undefined,
   )
-  const gestures = useStageGestures(surface, stage, selection)
+  const inverted = view.front === 'bottom'
+  const point = (x: number, y: number) =>
+    stagePoint({ x, y }, stage, view.front)
+  function boxInView(box: Bounds): Bounds {
+    const a = point(box.left, box.top),
+      b = point(box.right, box.bottom)
+    return {
+      left: Math.min(a.x, b.x),
+      right: Math.max(a.x, b.x),
+      top: Math.min(a.y, b.y),
+      bottom: Math.max(a.y, b.y),
+    }
+  }
+  const gestures = useStageGestures(surface, stage, selection, view.front)
   useSelectionKeyboard(
     selection.ids.length,
     () => {
@@ -76,7 +97,11 @@ export function StageMap({
     const move = moves[event.key]
     if (!move) return
     event.preventDefault()
-    selection.move(selection.ids.includes(id) ? selection.ids : [id], ...move)
+    selection.move(
+      selection.ids.includes(id) ? selection.ids : [id],
+      move[0] * (inverted ? -1 : 1),
+      move[1] * (inverted ? -1 : 1),
+    )
   }
   function edit(id: string, caret?: number) {
     setInitialCaret(caret)
@@ -102,14 +127,25 @@ export function StageMap({
       </div>
       <div className={styles.audience}>
         <span />
-        PLATEIA
+        {inverted ? 'FUNDO DO PALCO' : 'FRENTE DO PALCO'}
         <span />
+      </div>
+      <div
+        className={styles.stageRuler}
+        aria-label="Escala horizontal do palco"
+      >
+        <span>{inverted ? stage.width : 0} m</span>
+        <span>{stage.width / 2} m</span>
+        <span>{inverted ? 0 : stage.width} m</span>
       </div>
       <div
         ref={surface}
         className={styles.stage}
         data-stage-surface
-        style={{ aspectRatio: `${stage.width} / ${stage.depth}` }}
+        style={{
+          aspectRatio: `${stage.width} / ${stage.depth}`,
+          backgroundSize: `${100 / view.columns}% ${100 / view.rows}%`,
+        }}
         onLoadCapture={(event) => {
           if (event.target instanceof HTMLImageElement)
             onImageLoad(event.target)
@@ -176,7 +212,7 @@ export function StageMap({
           </div>
         )}
         {selection.groups.map((kumi) => {
-          const box = selection.box(kumi.id)
+          const box = boxInView(selection.box(kumi.id))
           return (
             <div
               key={kumi.id}
@@ -231,7 +267,8 @@ export function StageMap({
         })}
         {instruments.map((item) => {
           const key = selection.keyFor(item.id)
-          const hit = selection.box(item.id)
+          const hit = boxInView(selection.box(item.id))
+          const displayed = point(item.x, item.y)
           const { width, height } = surfaceSize
           const grouped = selection.groups.some((k) =>
             k.instrumentIds.includes(item.id),
@@ -248,9 +285,9 @@ export function StageMap({
               } ${selection.editing && !selection.entityIds.includes(item.id) ? selectionStyles.muted : ''}`}
               style={
                 {
-                  '--x': `${(item.x / stage.width) * 100}%`,
-                  '--y': `${(item.y / stage.depth) * 100}%`,
-                  '--rotation': `${item.rotation}deg`,
+                  '--x': `${(displayed.x / stage.width) * 100}%`,
+                  '--y': `${(displayed.y / stage.depth) * 100}%`,
+                  '--rotation': `${item.rotation + (inverted ? 180 : 0)}deg`,
                 } as CSSProperties
               }
             >
@@ -258,8 +295,8 @@ export function StageMap({
                 data-button-style="instrument"
                 className={styles.instrumentButton}
                 style={{
-                  left: `calc(50% + ${((hit.left - item.x) / stage.width) * width}px)`,
-                  top: `calc(50% + ${((hit.top - item.y) / stage.depth) * height}px)`,
+                  left: `calc(50% + ${((hit.left - displayed.x) / stage.width) * width}px)`,
+                  top: `calc(50% + ${((hit.top - displayed.y) / stage.depth) * height}px)`,
                   width: `${((hit.right - hit.left) / stage.width) * width}px`,
                   height: `${((hit.bottom - hit.top) / stage.depth) * height}px`,
                 }}
@@ -336,8 +373,8 @@ export function StageMap({
           <div
             className={selectionStyles.marquee}
             style={{
-              left: `${(gestures.rectangle.left / stage.width) * 100}%`,
-              top: `${(gestures.rectangle.top / stage.depth) * 100}%`,
+              left: `${(boxInView(gestures.rectangle).left / stage.width) * 100}%`,
+              top: `${(boxInView(gestures.rectangle).top / stage.depth) * 100}%`,
               width: `${((gestures.rectangle.right - gestures.rectangle.left) / stage.width) * 100}%`,
               height: `${((gestures.rectangle.bottom - gestures.rectangle.top) / stage.depth) * 100}%`,
             }}
@@ -389,7 +426,7 @@ export function StageMap({
         )}
       </div>
       <div className={styles.stageBottom}>
-        <span>FUNDO DO PALCO</span>
+        <span>{inverted ? 'FRENTE DO PALCO' : 'FUNDO DO PALCO'}</span>
         <span>{stage.width} m</span>
       </div>
       {instruments.length > 0 && (

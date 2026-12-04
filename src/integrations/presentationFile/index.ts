@@ -38,8 +38,9 @@ function encode(data: Presentation): string {
   const source = JSON.stringify(
     {
       format: presentationFormat,
-      version:
-        data.issues?.length || data.includeIssuesInPdf
+      version: data.stageView
+        ? 5
+        : data.issues?.length || data.includeIssuesInPdf
           ? 4
           : data.maps.some((map) => map.kumis?.length)
             ? 3
@@ -101,7 +102,8 @@ export function importPresentation(source: string): ImportResult {
         envelope.format === presentationFormat &&
         (envelope.version === customCatalogVersion ||
           envelope.version === 3 ||
-          envelope.version === 4)
+          envelope.version === 4 ||
+          envelope.version === 5)
       )
     )
       return {

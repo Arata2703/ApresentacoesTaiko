@@ -1,3 +1,4 @@
+import { defaultStageView, stagePoint } from '../domain/presentation/stageView'
 import { rgb, type PDFImage, type PDFPage } from 'pdf-lib'
 import type { MusicMap, Presentation } from '../domain/presentation/model'
 import { customInstrumentFor } from '../domain/presentation/customInstruments'
@@ -8,7 +9,7 @@ import { drawPdfInstrument, drawPdfInstrumentImage } from './pdfInstrument'
 
 export type StagePdfCatalog = Pick<
   Presentation,
-  'people' | 'customInstruments'
+  'people' | 'customInstruments' | 'stageView'
 > & {
   images: ReadonlyMap<string, PDFImage>
 }
@@ -63,6 +64,15 @@ export function drawStage(
     )
     return
   }
+  const view = catalog.stageView ?? defaultStageView
+  map = {
+    ...map,
+    instruments: map.instruments.map((item) => ({
+      ...item,
+      position: stagePoint(item.position, map!.stage, view.front),
+      rotation: (item.rotation + (view.front === 'bottom' ? 180 : 0)) % 360,
+    })),
+  }
   const scale = Math.min(
     box.width / map.stage.width,
     box.height / map.stage.depth,
@@ -80,8 +90,8 @@ export function drawStage(
     borderColor: rule,
     borderWidth: 1,
   })
-  for (let i = 1; i < 6; i++) {
-    const xx = x + (width * i) / 6
+  for (let i = 1; i < view.columns; i++) {
+    const xx = x + (width * i) / view.columns
     page.drawLine({
       start: { x: xx, y },
       end: { x: xx, y: y + height },
@@ -89,8 +99,8 @@ export function drawStage(
       thickness: 0.5,
     })
   }
-  for (let i = 1; i < 4; i++) {
-    const yy = y + (height * i) / 4
+  for (let i = 1; i < view.rows; i++) {
+    const yy = y + (height * i) / view.rows
     page.drawLine({
       start: { x, y: yy },
       end: { x: x + width, y: yy },
@@ -98,6 +108,17 @@ export function drawStage(
       thickness: 0.5,
     })
   }
+  drawLabel(
+    page,
+    fonts,
+    `Célula: ${(map.stage.width / view.columns).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} × ${(map.stage.depth / view.rows).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} m`,
+    x,
+    y - 12,
+    width,
+    7,
+    false,
+    muted,
+  )
   const compact = box.width < 300
   const r = Math.min(compact ? 7 : 12, width / 9, height / 12)
   const names = new Map(
@@ -178,7 +199,7 @@ export function drawStage(
   drawLabel(
     page,
     fonts,
-    'PLATEIA',
+    view.front === 'top' ? 'FRENTE DO PALCO' : 'FUNDO DO PALCO',
     x + 5,
     y + height - 10,
     width - 5,
@@ -189,7 +210,7 @@ export function drawStage(
   drawLabel(
     page,
     fonts,
-    'FUNDO DO PALCO',
+    view.front === 'top' ? 'FUNDO DO PALCO' : 'FRENTE DO PALCO',
     x + 5,
     y + 3,
     width - 5,

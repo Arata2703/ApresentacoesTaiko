@@ -49,6 +49,7 @@ export function StageWorkspace({
       />
       <StageMap
         stage={editor.page!.stage}
+        view={editor.page!.stageView}
         instruments={editor.instruments}
         selectedId={editor.selectedId}
         people={editor.presentation.people}

@@ -51,6 +51,7 @@ export async function createPresentationPdf(
     ),
   )
   const stageCatalog: StagePdfCatalog = {
+    stageView: presentation.stageView,
     people: presentation.people,
     customInstruments: presentation.customInstruments,
     images,

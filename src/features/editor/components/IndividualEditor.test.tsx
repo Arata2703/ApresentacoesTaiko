@@ -1,4 +1,11 @@
-import { act, render, renderHook, screen, within } from '@testing-library/react'
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import App from '../../../App'
@@ -106,29 +113,20 @@ describe('editor individual M07', () => {
     await userEvent.click(
       screen.getByRole('button', { name: 'Adicionar Okedo' }),
     )
-    await userEvent.click(screen.getByText(/Medidas do palco/))
-    const width = screen.getByLabelText('Largura do palco · m')
-    const depth = screen.getByLabelText('Profundidade do palco · m')
+    await userEvent.click(screen.getByText(/Configuração do palco/))
+    const width = screen.getByLabelText('Largura do palco · m'),
+      depth = screen.getByLabelText('Profundidade do palco · m')
     const x = Number(
       (screen.getByLabelText('Horizontal · m') as HTMLInputElement).value,
     )
     const y = Number(
       (screen.getByLabelText('Profundidade · m') as HTMLInputElement).value,
     )
-    await userEvent.clear(width)
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Aplicar medidas' }),
-    )
+    fireEvent.change(width, { target: { value: '' } })
+    fireEvent.blur(width)
     expect(screen.getByRole('alert')).toHaveTextContent('positivas e finitas')
-    expect(
-      screen.getByRole('region', { name: 'Palco de 10 por 6 metros' }),
-    ).toBeVisible()
-    await userEvent.type(width, '1')
-    await userEvent.clear(depth)
-    await userEvent.type(depth, '1.5')
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Aplicar medidas' }),
-    )
+    fireEvent.change(width, { target: { value: '1' } })
+    fireEvent.blur(width)
     const warning = screen.getByRole('alertdialog', {
       name: 'Prosseguir com o redimensionamento?',
     })
@@ -142,26 +140,18 @@ describe('editor individual M07', () => {
     expect(
       screen.getByRole('region', { name: 'Palco de 10 por 6 metros' }),
     ).toBeVisible()
-    await userEvent.clear(width)
-    await userEvent.type(width, '9')
-    await userEvent.clear(depth)
-    await userEvent.type(depth, '5')
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Aplicar medidas' }),
-    )
+    fireEvent.change(width, { target: { value: '9' } })
+    fireEvent.blur(width)
+    fireEvent.change(depth, { target: { value: '5' } })
+    fireEvent.blur(depth)
     expect(
       screen.getByRole('region', { name: 'Palco de 9 por 5 metros' }),
     ).toBeVisible()
     expect(screen.getByLabelText('Horizontal · m')).toHaveValue(x - 0.5)
     expect(screen.getByLabelText('Profundidade · m')).toHaveValue(y - 0.5)
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    await userEvent.click(screen.getByText(/Medidas do palco/))
-    const newWidth = screen.getByLabelText('Largura do palco · m')
-    await userEvent.clear(newWidth)
-    await userEvent.type(newWidth, '1')
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Aplicar medidas' }),
-    )
+    fireEvent.change(width, { target: { value: '1' } })
+    fireEvent.blur(width)
     await userEvent.click(
       within(screen.getByRole('alertdialog')).getByRole('button', {
         name: 'Confirmar',
@@ -179,13 +169,11 @@ describe('editor individual M07', () => {
     await userEvent.click(
       screen.getByRole('button', { name: 'Adicionar mapa' }),
     )
-    await userEvent.click(screen.getByText(/Medidas do palco/))
+    await userEvent.click(screen.getByText(/Configuração do palco/))
     const width = screen.getByLabelText('Largura do palco · m')
     await userEvent.clear(width)
     await userEvent.type(width, '9')
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Aplicar medidas' }),
-    )
+    await userEvent.tab()
     await userEvent.click(
       screen.getByRole('button', { name: 'Abrir mapa Primeira música' }),
     )

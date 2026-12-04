@@ -1,3 +1,4 @@
+import { stagePoint } from '../../domain/presentation/stageView'
 import type { CSSProperties } from 'react'
 import type { projectMap } from '../editor/editorProjection'
 import { InstrumentSymbol } from '../editor/components/InstrumentSymbol'
@@ -14,6 +15,12 @@ export function MapPreview({
   empty: string
   onOpen: () => void
 }) {
+  const displayed =
+    map?.instruments.map((item) => ({
+      ...item,
+      ...stagePoint({ x: item.x, y: item.y }, map.stage, map.stageView.front),
+      rotation: item.rotation + (map.stageView.front === 'bottom' ? 180 : 0),
+    })) ?? []
   return (
     <section className={styles.preview} aria-label={label}>
       <h2>{label}</h2>
@@ -21,13 +28,19 @@ export function MapPreview({
         <>
           <h3>{map.song}</h3>
           <p className={styles.caption}>
-            Plateia · {map.stage.width} × {map.stage.depth} m
+            {map.stageView.front === 'top'
+              ? 'Frente do palco'
+              : 'Fundo do palco'}{' '}
+            · {map.stage.width} × {map.stage.depth} m
           </p>
           <div
             className={styles.stage}
-            style={{ aspectRatio: `${map.stage.width}/${map.stage.depth}` }}
+            style={{
+              aspectRatio: `${map.stage.width}/${map.stage.depth}`,
+              backgroundSize: `${100 / map.stageView.columns}% ${100 / map.stageView.rows}%`,
+            }}
           >
-            {map.instruments.map((item) => (
+            {displayed.map((item) => (
               <div
                 key={item.id}
                 className={styles.instrument}
@@ -47,7 +60,7 @@ export function MapPreview({
               </div>
             ))}
             {map.kumis.map((k) => {
-              const items = map.instruments.filter((i) =>
+              const items = displayed.filter((i) =>
                 k.instrumentIds.includes(i.id),
               )
               return (
@@ -69,7 +82,10 @@ export function MapPreview({
             )}
           </div>
           <p className={styles.caption}>
-            Fundo do palco · referência automática
+            {map.stageView.front === 'top'
+              ? 'Fundo do palco'
+              : 'Frente do palco'}{' '}
+            · referência automática
           </p>
           <button onClick={onOpen}>
             Editar {label.toLocaleLowerCase('pt-BR')}

@@ -123,7 +123,21 @@ export function useStageSelection(
     select,
     move,
     transform,
-    align: (action: Align) => transform(action),
+    align: (action: Align) => {
+      const opposite: Record<Align, Align> = {
+        left: 'right',
+        right: 'left',
+        top: 'bottom',
+        bottom: 'top',
+        centerX: 'centerX',
+        centerY: 'centerY',
+      }
+      transform(
+        editor.presentation.stageView?.front === 'bottom'
+          ? opposite[action]
+          : action,
+      )
+    },
     space: (axis: Axis) => transform(axis === 'x' ? 'spaceX' : 'spaceY'),
     mirror: (axis: Axis) => transform(axis === 'x' ? 'mirrorX' : 'mirrorY'),
     form: () => {

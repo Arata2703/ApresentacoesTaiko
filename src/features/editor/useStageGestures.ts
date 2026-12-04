@@ -6,7 +6,11 @@ import {
   type PointerEvent,
   type RefObject,
 } from 'react'
-import type { StageDimensions } from '../../domain/presentation/model'
+import { stagePoint } from '../../domain/presentation/stageView'
+import type {
+  StageDimensions,
+  StageView,
+} from '../../domain/presentation/model'
 import type { StageSelection } from './useStageSelection'
 import type { Bounds } from './selectionGeometry'
 
@@ -14,6 +18,7 @@ export function useStageGestures(
   surface: RefObject<HTMLDivElement | null>,
   stage: StageDimensions,
   selection: StageSelection,
+  front: StageView['front'] = 'top',
 ) {
   const [rectangle, setRectangle] = useState<Bounds | null>(null)
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
@@ -48,10 +53,14 @@ export function useStageGestures(
   )
   function coordinates(x: number, y: number) {
     const rect = surface.current!.getBoundingClientRect()
-    return {
-      x: ((x - rect.left) / (rect.width || 600)) * stage.width,
-      y: ((y - rect.top) / (rect.height || 360)) * stage.depth,
-    }
+    return stagePoint(
+      {
+        x: ((x - rect.left) / (rect.width || 600)) * stage.width,
+        y: ((y - rect.top) / (rect.height || 360)) * stage.depth,
+      },
+      stage,
+      front,
+    )
   }
   function open(x: number, y: number, ids = selection.ids) {
     if (!ids.length) return

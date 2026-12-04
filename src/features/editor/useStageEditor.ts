@@ -3,11 +3,13 @@ import {
   removeCustomInstrument,
 } from '../../domain/presentation/customInstruments'
 import { useState } from 'react'
+import { setStageView } from '../../domain/presentation/stageView'
 import type {
   BaseId,
   CustomInstrument,
   Presentation,
   StageDimensions,
+  StageView,
 } from '../../domain/presentation/model'
 import {
   createPresentation,
@@ -210,6 +212,11 @@ export function useStageEditor() {
               ),
             },
       ),
+    setStageView: (view: StageView) =>
+      setState((s) => ({
+        ...s,
+        presentation: setStageView(s.presentation, view),
+      })),
     resizeStage: (stage: StageDimensions, allowReposition = false) =>
       setState({
         ...state,
