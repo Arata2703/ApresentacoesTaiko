@@ -49,6 +49,22 @@
   background: transparent;
   padding: 3px 0;
 }
+.projectHeading > span {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.header > button {
+  color: var(--surface);
+  background: transparent;
+  border-color: #ffffff50;
+  box-shadow: none;
+}
+.header > button:hover {
+  background: #ffffff12;
+  box-shadow: none;
+}
 .version {
   font-size: 10px;
   letter-spacing: 1.3px;
@@ -721,23 +737,8 @@
   color: var(--ink-muted);
   line-height: 1.6;
 }
-.fileButtons {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
 .fileActions button {
   padding: 8px 12px;
-}
-.fileButtons label {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  font-size: 12px;
-}
-.fileButtons input {
-  max-width: 230px;
 }
 
 .pageItem {
@@ -891,4 +892,9 @@
 :root .catalogMenu button:not(:disabled):is(:hover, :active),
 :root .catalogMenu[data-keyboard='true'] button:focus {
   background: var(--soft);
+}
+.finishEditing {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 14px;
 }

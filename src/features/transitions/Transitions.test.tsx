@@ -3,6 +3,10 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import App from '../../App'
 import { savePresentationCache } from '../../integrations/presentationCache'
+import {
+  readLibrary,
+  writeLibrary,
+} from '../../integrations/presentationLibrary'
 import { presentationFixture } from '../../test/presentationFixture'
 import { createPresentation } from '../../domain/presentation/presentation'
 
@@ -80,7 +84,7 @@ describe('tela de transição textual', () => {
       ),
     ).toBeVisible()
     expect(
-      screen.getByRole('button', { name: 'Exportar apresentação' }),
+      screen.getByRole('button', { name: 'Concluir edição' }),
     ).toBeEnabled()
     await userEvent.click(
       screen.getByRole('button', { name: 'Editar mapa anterior' }),
@@ -204,7 +208,11 @@ describe('tela de transição textual', () => {
       'Mover okedo.Levar bases para o fundo.',
     )
     unmount()
-    savePresentationCache(createPresentation('empty', 'Vazia'), null)
+    const emptyPresentation = createPresentation('empty', 'Vazia')
+    writeLibrary(readLibrary(), {
+      entries: [{ presentation: emptyPresentation, mapId: null }],
+      activeId: emptyPresentation.id,
+    })
     render(<App />)
     await create('Adicionar transição')
     expect(screen.getByText(/Sem mapa anterior/)).toBeVisible()

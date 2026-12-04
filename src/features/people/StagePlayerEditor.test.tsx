@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { StagePlayerEditor } from './StagePlayerEditor'
 import App from '../../App'
+import { importLibraryFile } from '../../test/libraryFiles'
 import { presentationFixture } from '../../test/presentationFixture'
 import { serializePresentation } from '../../integrations/presentationFile'
 import { addPerson } from '../../domain/presentation/people'
@@ -14,15 +15,7 @@ import {
 async function loadExample() {
   const p = addPerson(presentationFixture(), 'ana2', 'Ana')
   const source = serializePresentation(p)
-  fireEvent.change(screen.getByLabelText('Abrir apresentação'), {
-    target: {
-      files: [{ size: source.length, text: () => Promise.resolve(source) }],
-    },
-  })
-  await screen.findByRole('alertdialog')
-  await userEvent.click(
-    screen.getByRole('button', { name: 'Substituir e abrir' }),
-  )
+  await importLibraryFile(source)
 }
 
 describe('edição direta do rótulo no palco', () => {

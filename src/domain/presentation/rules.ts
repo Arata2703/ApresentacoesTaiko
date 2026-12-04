@@ -16,8 +16,8 @@ export function byId<T extends { readonly id: string }>(
   return item
 }
 
-export function assertNewId(presentation: Presentation, id: string) {
-  const ids = [
+export function presentationIds(presentation: Presentation): string[] {
+  return [
     presentation.id,
     ...presentation.people.map((item) => item.id),
     ...presentation.maps.flatMap((map) => [
@@ -30,6 +30,10 @@ export function assertNewId(presentation: Presentation, id: string) {
     ...(presentation.customInstruments ?? []).map((item) => item.id),
     ...(presentation.issues ?? []).map((item) => item.id),
   ]
+}
+
+export function assertNewId(presentation: Presentation, id: string) {
+  const ids = presentationIds(presentation)
   if (!id.trim() || id !== id.trim() || ids.includes(id))
     throw new Error('ID vazio, inválido ou já utilizado.')
 }

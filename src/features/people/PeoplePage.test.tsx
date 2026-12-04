@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
+import { importLibraryFile, openLibraryExport } from '../../test/libraryFiles'
 import { download } from '../../integrations/download'
 import {
   importPresentation,
@@ -23,21 +24,17 @@ async function add(name: string) {
     screen.getByRole('button', { name: 'Adicionar integrante' }),
   )
 }
-async function open(source: string) {
-  fireEvent.change(screen.getByLabelText('Abrir apresentação'), {
-    target: {
-      files: [{ size: source.length, text: () => Promise.resolve(source) }],
-    },
-  })
-  await screen.findByRole('alertdialog')
-  await userEvent.click(
-    screen.getByRole('button', { name: 'Substituir e abrir' }),
-  )
-}
+const open = importLibraryFile
 async function save() {
+  await openLibraryExport()
   await userEvent.click(
-    screen.getByRole('button', { name: 'Baixar apresentação editável' }),
+    screen.getByRole('button', { name: 'Baixar editável (.json)' }),
   )
+  await screen.findByText('Arquivo editável salvo.')
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Voltar ao editor' }),
+  )
+  await people()
   const blob = vi.mocked(download).mock.calls.at(-1)![0]
   const source = await new Promise<string>((resolve) => {
     const reader = new FileReader()
@@ -135,7 +132,7 @@ describe('integrantes pela interface', () => {
     await people()
     expect(screen.getByText(/Nenhum integrante/)).toBeVisible()
     expect(
-      screen.getByRole('button', { name: 'Exportar apresentação' }),
+      screen.getByRole('button', { name: 'Concluir edição' }),
     ).toBeEnabled()
     await userEvent.click(
       screen.getByRole('button', { name: 'Adicionar integrante' }),

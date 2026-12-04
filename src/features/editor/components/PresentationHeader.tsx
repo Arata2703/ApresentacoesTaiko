@@ -3,6 +3,9 @@ import styles from '../editor.module.css'
 interface Props {
   title: string
   onTitleChange: (title: string) => void
+  onLibrary: () => void
+  libraryOpen?: boolean
+  hasActive?: boolean
 }
 export function PresentationHeader(props: Props) {
   const { title, onTitleChange } = props
@@ -17,17 +20,29 @@ export function PresentationHeader(props: Props) {
         </span>
       </div>
       <div className={styles.projectHeading}>
-        <label className={styles.srOnly} htmlFor="presentation-title">
-          Nome da apresentação
-        </label>
-        <input
-          id="presentation-title"
-          value={title}
-          onChange={(event) => onTitleChange(event.target.value)}
-          maxLength={80}
-        />
+        {props.libraryOpen ? (
+          <span>{title}</span>
+        ) : (
+          <>
+            <label className={styles.srOnly} htmlFor="presentation-title">
+              Nome da apresentação
+            </label>
+            <input
+              id="presentation-title"
+              value={title}
+              onChange={(event) => onTitleChange(event.target.value)}
+              maxLength={80}
+            />
+          </>
+        )}
       </div>
-      <span className={styles.version}>TRANSIÇÕES · M09</span>
+      <button
+        type="button"
+        onClick={props.onLibrary}
+        disabled={props.libraryOpen && props.hasActive === false}
+      >
+        {props.libraryOpen ? 'Voltar ao editor' : 'Apresentações'}
+      </button>
     </header>
   )
 }
